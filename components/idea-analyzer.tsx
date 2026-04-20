@@ -94,7 +94,11 @@ type PersistedState = {
   setupComplete: boolean;
 };
 
-export function IdeaAnalyzer() {
+export function IdeaAnalyzer({
+  isHostedDeployment = false,
+}: {
+  isHostedDeployment?: boolean;
+}) {
   const [form, setForm] = useState(initialForm);
   const [workspace, setWorkspace] = useState<IdeaWorkspace | null>(null);
   const [selectedStrategies, setSelectedStrategies] = useState<
@@ -188,7 +192,7 @@ export function IdeaAnalyzer() {
   ]);
 
   useEffect(() => {
-    if (setupComplete || aiConfig.mode !== "local") {
+    if (setupComplete || aiConfig.mode !== "local" || isHostedDeployment) {
       return;
     }
 
@@ -227,7 +231,26 @@ export function IdeaAnalyzer() {
     return () => {
       isMounted = false;
     };
-  }, [aiConfig.mode, aiConfig.model, setupComplete]);
+  }, [aiConfig.mode, aiConfig.model, setupComplete, isHostedDeployment]);
+
+  useEffect(() => {
+    if (!hasHydrated || !isHostedDeployment || aiConfig.mode !== "local") {
+      return;
+    }
+
+    setAiConfig((current) => ({
+      ...current,
+      mode: "api",
+      provider: "openai",
+      model: defaultApiModels.openai,
+      apiKey: "",
+    }));
+    setSetupComplete(false);
+    setSetupMessage(null);
+    setSetupError(
+      "Local Ollama mode is available only when you run the app locally or self-host it near your Ollama instance. This hosted version uses API providers only.",
+    );
+  }, [aiConfig.mode, hasHydrated, isHostedDeployment]);
 
   async function requestAnalysis(idea: AnalyzeIdeaRequest) {
     const response = await fetch("/api/analyze-idea", {
@@ -254,6 +277,14 @@ export function IdeaAnalyzer() {
     setIsValidatingSetup(true);
     setSetupError(null);
     setSetupMessage(null);
+
+    if (isHostedDeployment && aiConfig.mode === "local") {
+      setSetupError(
+        "Local Ollama mode is disabled on hosted Vercel deployments. Choose an API provider here, or run the app locally for Ollama access.",
+      );
+      setIsValidatingSetup(false);
+      return;
+    }
 
     if (aiConfig.mode === "api" && aiConfig.apiKey.trim().length < 12) {
       setSetupError("Enter a valid-looking API key before continuing.");
@@ -562,6 +593,7 @@ export function IdeaAnalyzer() {
       <SetupGate
         aiConfig={aiConfig}
         setAiConfig={setAiConfig}
+        isHostedDeployment={isHostedDeployment}
         localModels={localModels}
         setupError={setupError}
         setupMessage={setupMessage}
@@ -1098,6 +1130,7 @@ export function IdeaAnalyzer() {
 function SetupGate({
   aiConfig,
   setAiConfig,
+  isHostedDeployment,
   localModels,
   setupError,
   setupMessage,
@@ -1106,6 +1139,7 @@ function SetupGate({
 }: {
   aiConfig: AIRuntimeConfig;
   setAiConfig: React.Dispatch<React.SetStateAction<AIRuntimeConfig>>;
+  isHostedDeployment: boolean;
   localModels: string[];
   setupError: string | null;
   setupMessage: string | null;
@@ -1155,27 +1189,44 @@ function SetupGate({
           </button>
           <button
             type="button"
-            onClick={() =>
+            disabled={isHostedDeployment}
+            onClick={() => {
+              if (isHostedDeployment) {
+                return;
+              }
+
               setAiConfig((current) => ({
                 ...current,
                 mode: "local",
                 provider: "local",
                 baseUrl: current.baseUrl || DEFAULT_OLLAMA_URL,
                 model: current.model || "qwen3.5:9b",
-              }))
-            }
+              }));
+            }}
             className={`rounded-[1.75rem] border p-5 text-left ${
-              aiConfig.mode === "local"
+              isHostedDeployment
+                ? "cursor-not-allowed border-[var(--border)] bg-[color:rgba(30,27,24,0.04)] opacity-60"
+                : aiConfig.mode === "local"
                 ? "border-[var(--accent)] bg-[color:rgba(200,91,42,0.08)]"
                 : "border-[var(--border)] bg-white/55"
             }`}
           >
             <p className="text-lg font-bold">Use Local Model</p>
             <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-              Use an Ollama model on this machine and route all inference locally.
+              {isHostedDeployment
+                ? "Disabled on hosted Vercel deployments because serverless functions cannot reach Ollama on your laptop."
+                : "Use an Ollama model on this machine and route all inference locally."}
             </p>
           </button>
         </div>
+
+        {isHostedDeployment ? (
+          <div className="mt-6 rounded-[1.5rem] border border-[color:rgba(161,90,20,0.2)] bg-[color:rgba(161,90,20,0.08)] px-4 py-3 text-sm leading-6 text-[var(--warning)]">
+            This deployed app supports API providers only. Local Ollama mode is
+            available when you run the project locally or self-host it in an
+            environment that can reach your Ollama instance.
+          </div>
+        ) : null}
 
         {aiConfig.mode === "api" ? (
           <div className="mt-6 rounded-[1.75rem] border border-[var(--border)] bg-white/55 p-5">

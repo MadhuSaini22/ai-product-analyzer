@@ -1,6 +1,12 @@
 import { IdeaAnalyzer } from "@/components/idea-analyzer";
 
 export default function HomePage() {
+  const isHostedDeployment = Boolean(
+    process.env.VERCEL ||
+      process.env.VERCEL_ENV ||
+      process.env.NEXT_PUBLIC_FORCE_HOSTED_MODE === "true",
+  );
+
   return (
     <main className="mx-auto min-h-screen max-w-7xl px-6 py-10 md:px-10 lg:px-12">
       <section className="mb-8 grid gap-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-end">
@@ -29,7 +35,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <IdeaAnalyzer />
+      <IdeaAnalyzer isHostedDeployment={isHostedDeployment} />
     </main>
   );
 }

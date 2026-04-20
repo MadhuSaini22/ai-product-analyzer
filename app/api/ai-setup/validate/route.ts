@@ -9,6 +9,18 @@ export async function POST(request: Request) {
     const payload = await request.json();
     const body = payload as Record<string, unknown>;
     const config = parseAIRuntimeConfig(body.config ?? payload);
+
+    if (config.mode === "local" && (process.env.VERCEL || process.env.VERCEL_ENV)) {
+      return NextResponse.json(
+        {
+          ok: false,
+          message:
+            "Local Ollama models are disabled on hosted Vercel deployments. Use an API provider here, or run the app locally for Ollama access.",
+        },
+        { status: 400 },
+      );
+    }
+
     const result = await validateAIConfig(config);
     const status = result.ok ? 200 : 400;
 
