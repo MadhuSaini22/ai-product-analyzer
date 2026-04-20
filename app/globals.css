@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+:root {
+  --font-body: "IBM Plex Sans", "Avenir Next", "Segoe UI", sans-serif;
+  --font-display: "Space Grotesk", "Avenir Next Condensed", "Trebuchet MS", sans-serif;
+  --background: #f6efe4;
+  --background-strong: #efe2ce;
+  --card: rgba(255, 252, 246, 0.82);
+  --card-strong: rgba(255, 248, 238, 0.96);
+  --foreground: #1e1b18;
+  --muted: #5f564f;
+  --border: rgba(55, 43, 33, 0.12);
+  --accent: #c85b2a;
+  --accent-soft: #f7c8a8;
+  --success: #1b7f5b;
+  --warning: #a15a14;
+  --danger: #9e2b25;
+  --shadow: 0 24px 60px rgba(73, 49, 25, 0.14);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--foreground);
+  background:
+    radial-gradient(circle at top left, rgba(200, 91, 42, 0.22), transparent 28%),
+    radial-gradient(circle at top right, rgba(255, 219, 167, 0.45), transparent 24%),
+    linear-gradient(180deg, #fbf5eb 0%, var(--background) 100%);
+  font-family: var(--font-body), sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-display), sans-serif;
+  letter-spacing: -0.03em;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+.glass-card {
+  background: var(--card);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
